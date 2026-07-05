@@ -1,0 +1,239 @@
+{
+  "info": {
+    "name": "Airbnt - Booking + Payment Saga",
+    "description": "Fluxo completo: cria usuário, acomodação, reserva (booking) e acompanha o pagamento assíncrono via RabbitMQ.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "gateway", "value": "http://localhost:8080" },
+    { "key": "userId", "value": "" },
+    { "key": "propertyId", "value": "" },
+    { "key": "bookingId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1 - User Service",
+      "item": [
+        {
+          "name": "Criar usuário",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.collectionVariables.set('userId', json.id);",
+                  "pm.test('status 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ana Silva\",\n  \"email\": \"ana@email.com\",\n  \"phone\": \"51999990000\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{gateway}}/users",
+              "host": ["{{gateway}}"],
+              "path": ["users"]
+            }
+          }
+        },
+        {
+          "name": "Listar usuários",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{gateway}}/users",
+              "host": ["{{gateway}}"],
+              "path": ["users"]
+            }
+          }
+        },
+        {
+          "name": "Buscar usuário por ID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{gateway}}/users/{{userId}}",
+              "host": ["{{gateway}}"],
+              "path": ["users", "{{userId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2 - Accommodation Service",
+      "item": [
+        {
+          "name": "Criar acomodação",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.collectionVariables.set('propertyId', json.id);",
+                  "pm.test('status 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Apartamento na Praia\",\n  \"city\": \"Florianópolis\",\n  \"pricePerNight\": 350.00,\n  \"capacity\": 4\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{gateway}}/accommodations",
+              "host": ["{{gateway}}"],
+              "path": ["accommodations"]
+            }
+          }
+        },
+        {
+          "name": "Listar acomodações",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{gateway}}/accommodations",
+              "host": ["{{gateway}}"],
+              "path": ["accommodations"]
+            }
+          }
+        },
+        {
+          "name": "Buscar acomodação por ID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{gateway}}/accommodations/{{propertyId}}",
+              "host": ["{{gateway}}"],
+              "path": ["accommodations", "{{propertyId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3 - Booking Service",
+      "item": [
+        {
+          "name": "Criar reserva (sucesso)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.collectionVariables.set('bookingId', json.id);",
+                  "pm.test('status 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": {{userId}},\n  \"propertyId\": {{propertyId}},\n  \"checkIn\": \"2026-08-10\",\n  \"checkOut\": \"2026-08-12\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{gateway}}/bookings",
+              "host": ["{{gateway}}"],
+              "path": ["bookings"]
+            }
+          }
+        },
+        {
+          "name": "Criar reserva (valor alto -> pagamento recusado)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": {{userId}},\n  \"propertyId\": {{propertyId}},\n  \"checkIn\": \"2026-08-10\",\n  \"checkOut\": \"2026-08-30\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{gateway}}/bookings",
+              "host": ["{{gateway}}"],
+              "path": ["bookings"]
+            },
+            "description": "20 noites x preço da acomodação. Se passar de 5000, o payment-service recusa (payment.fail-for-amount-greater-than)."
+          }
+        },
+        {
+          "name": "Listar reservas",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{gateway}}/bookings",
+              "host": ["{{gateway}}"],
+              "path": ["bookings"]
+            }
+          }
+        },
+        {
+          "name": "Buscar reserva por ID (ver status da saga)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{gateway}}/bookings/{{bookingId}}",
+              "host": ["{{gateway}}"],
+              "path": ["bookings", "{{bookingId}}"]
+            }
+          }
+        },
+        {
+          "name": "Cancelar reserva confirmada (dispara estorno)",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{gateway}}/bookings/{{bookingId}}/cancel",
+              "host": ["{{gateway}}"],
+              "path": ["bookings", "{{bookingId}}", "cancel"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4 - Payment Service",
+      "item": [
+        {
+          "name": "Listar pagamentos",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{gateway}}/payments",
+              "host": ["{{gateway}}"],
+              "path": ["payments"]
+            }
+          }
+        },
+        {
+          "name": "Buscar pagamentos por bookingId",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{gateway}}/payments/booking/{{bookingId}}",
+              "host": ["{{gateway}}"],
+              "path": ["payments", "booking", "{{bookingId}}"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

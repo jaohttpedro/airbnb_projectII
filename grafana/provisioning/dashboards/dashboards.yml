@@ -1,0 +1,12 @@
+apiVersion: 1
+
+providers:
+  - name: 'airbnt'
+    orgId: 1
+    folder: 'Airbnt'
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 10
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana/dashboards
