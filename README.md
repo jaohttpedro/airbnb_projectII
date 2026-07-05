@@ -1,4 +1,4 @@
-# Airbnt — Microsserviços com Saga Pattern, RabbitMQ, Retry e DLQ
+# Airbnt — Trabalho de Microsserviços com Saga Pattern, RabbitMQ, Retry e DLQ
 
 Sistema de reservas estilo Airbnb, dividido em microsserviços, com **Saga Pattern por coreografia** entre `booking-service` e `payment-service` via **RabbitMQ**, **retry automático**, **Dead Letter Queue (DLQ)**, prevenção de overbooking e observabilidade com **Prometheus + Grafana**.
 
